@@ -67,8 +67,8 @@ export function ErrorState({
 }
 
 /** Compact inline error, e.g. inside forms and dialogs. */
-export function ErrorText({ error, children }: { error: unknown; children?: ReactNode }) {
-  const requestId = isApiError(error) ? error.requestId : "";
+export function ErrorText({ error, children, showRequestId = true }: { error: unknown; children?: ReactNode; showRequestId?: boolean }) {
+  const requestId = showRequestId && isApiError(error) ? error.requestId : "";
   return (
     <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
       <p className="whitespace-pre-wrap break-words text-foreground">{children ?? describeError(error)}</p>

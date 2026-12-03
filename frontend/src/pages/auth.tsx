@@ -177,7 +177,7 @@ export function LoginPage() {
           checked={persist}
           onChange={(e) => setPersist(e.target.checked)}
         />
-        {formError !== null && <ErrorText error={formError}>{errorWithCountdown(formError, wait)}</ErrorText>}
+        {formError !== null && <ErrorText error={formError} showRequestId={false}>{errorWithCountdown(formError, wait)}</ErrorText>}
         <Button type="submit" loading={pending} disabled={waiting}>
           Sign in
         </Button>
@@ -313,7 +313,7 @@ export function RegisterPage() {
             />
           )}
         </Field>
-        {formError !== null && <ErrorText error={formError}>{errorWithCountdown(formError, wait)}</ErrorText>}
+        {formError !== null && <ErrorText error={formError} showRequestId={false}>{errorWithCountdown(formError, wait)}</ErrorText>}
         <Button type="submit" loading={pending} disabled={waiting}>
           Request account
         </Button>
@@ -487,7 +487,7 @@ export function SetupPage() {
           checked={persist}
           onChange={(e) => setPersist(e.target.checked)}
         />
-        {formError !== null && <ErrorText error={formError}>{errorWithCountdown(formError, wait)}</ErrorText>}
+        {formError !== null && <ErrorText error={formError} showRequestId={false}>{errorWithCountdown(formError, wait)}</ErrorText>}
         <Button type="submit" loading={pending} disabled={waiting}>
           Create admin account
         </Button>
