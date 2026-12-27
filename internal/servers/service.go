@@ -86,6 +86,8 @@ type Config struct {
 	// MemoryMB and CPUs are per-container limits (0 = unlimited).
 	MemoryMB int
 	CPUs     float64
+	// WorkerCores is the immutable CPU allocation for this installation.
+	WorkerCores CorePlan
 	// StopTimeout is the graceful stop timeout (default 30s).
 	StopTimeout time.Duration
 	// StartTimeout bounds how long a start waits for the game's admin
@@ -336,6 +338,7 @@ func (s *Service) openAdminToken(sv store.Server) (string, error) {
 }
 
 func (s *Service) runSpec(sv store.Server, b store.Build, env map[string]string, img docker.Image, p runtimeParams, token string, insp map[string]string) docker.RunSpec {
+	placement := s.cfg.WorkerCores.forServer(sv.ID)
 	spec := docker.RunSpec{
 		ServerID:      sv.ID,
 		ServerName:    sv.Name,
@@ -351,11 +354,15 @@ func (s *Service) runSpec(sv store.Server, b store.Build, env map[string]string,
 		DaemonEnv:     engineEnv(sv, &b, p, token),
 		MemoryMB:      s.cfg.MemoryMB,
 		CPUs:          s.cfg.CPUs,
+		CPUSet:        placement.allowed,
 		StopTimeout:   s.cfg.StopTimeout,
 		ConfigHash:    s.configHash(sv, &b, p),
 		GroupAdd:      p.groupAdd,
 		AdminPort:     AdminContainerPort,
 		Profiling:     sv.Profiling,
+	}
+	if placement.workers != "" {
+		spec.DaemonEnv[EnvWorkerCPUs] = placement.workers
 	}
 	if len(insp) > 0 {
 		for k, v := range insp {

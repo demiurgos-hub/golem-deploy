@@ -194,6 +194,7 @@ func cmdServe(args []string, stderr io.Writer) int {
 	}
 	memoryMB := fs.Int("server-memory-mb", memDefault, "memory limit per server container in MiB (swap is not added); 0 means unlimited (env GOLEM_DEPLOY_SERVER_MEMORY_MB)")
 	cpus := fs.Float64("server-cpus", cpuDefault, "CPU limit per server container; 0 means unlimited (env GOLEM_DEPLOY_SERVER_CPUS)")
+	workerCores := fs.String("worker-cores", envDefault("GOLEM_DEPLOY_WORKER_CORES", ""), "reserve physical cores for server ID:Worker count pairs, e.g. 3:2,7:1 (Linux, env GOLEM_DEPLOY_WORKER_CORES)")
 	staticQuota := fs.Int("static-quota-mb", staticQuotaDefault, "total size limit of the static file store in MiB; 0 means unlimited (env GOLEM_DEPLOY_STATIC_QUOTA_MB)")
 	startTimeoutDefault := 60 * time.Second
 	if v := envDefault("GOLEM_DEPLOY_START_TIMEOUT", ""); v != "" {
@@ -271,6 +272,7 @@ func cmdServe(args []string, stderr io.Writer) int {
 		PortBindAddress: *portBind,
 		ServerMemoryMB:  *memoryMB,
 		ServerCPUs:      *cpus,
+		WorkerCores:     *workerCores,
 		MaxRepoSizeMB:   *maxRepoSize,
 		StaticQuotaMB:   *staticQuota,
 		StartTimeout:    *startTimeout,

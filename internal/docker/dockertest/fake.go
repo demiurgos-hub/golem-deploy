@@ -56,6 +56,7 @@ type Container struct {
 	State         string
 	ExitCode      int
 	RestartCount  int
+	CPUSet        string
 	RestartPolicy string
 	Created       time.Time
 	StartedAt     time.Time
@@ -728,6 +729,7 @@ func (f *Fake) inspectContainers(refs []string, w io.Writer) *failure {
 			"Image":        c.Image,
 			"Created":      c.Created.Format(time.RFC3339Nano),
 			"RestartCount": c.RestartCount,
+			"HostConfig":   map[string]string{"CpusetCpus": c.CPUSet},
 			"State": map[string]any{
 				"Status": c.State, "Running": c.State == "running", "ExitCode": c.ExitCode,
 				"StartedAt": started, "FinishedAt": "0001-01-01T00:00:00Z",
@@ -914,6 +916,7 @@ func (f *Fake) create(a []string, envFile string, cliEnv []string, w io.Writer) 
 	}
 	c := &Container{
 		ID: f.nextID(), Name: name, Image: img.ID, Labels: labels, State: "created", RestartPolicy: restart,
+		CPUSet:  firstOr(flagValues(a, "--cpuset-cpus")),
 		Created: f.tick(), Ports: ports, Mounts: mounts, Binds: binds, Tmpfs: flagValues(a, "--tmpfs"), Network: network,
 		Env: envVals, Logs: slices.Clone(img.Logs), GroupAdd: flagValues(a, "--group-add"), Assigned: assigned,
 		MountTargets: targets, ReadOnlyTargets: readOnly, Entrypoint: firstOr(flagValues(a, "--entrypoint")),

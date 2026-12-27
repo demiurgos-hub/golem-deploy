@@ -6,6 +6,8 @@ alwaysApply: false
 
 # Servers
 
+- `PlanWorkerCores` resolves the optional Linux server ID and Worker count list once at startup. Keep Docker CPU sets and the ordered `GOLEM_WORKER_CPUS` daemon environment in the config hash, leaving the default hash unchanged. Check older recorded containers for sibling overlap before replacing a game. Test launch, conflicts, restart and disabled placement.
+
 - `internal/servers.Service` sits between the handlers and the store/docker client. Handlers stay thin: decode, call the service, map errors with `serversError` (`FieldError` → `validation_failed`, sentinels → `not_found`/`name_taken`/`port_in_use`/`conflict`, `ErrRunning` → `conflict`, `ErrJobInProgress` → `job_in_progress`, `ErrAdminUnavailable` and `docker.ErrUnavailable` → 503).
 - A server runs a build (`store.Server.BuildID`): create/patch accept only `success` builds with an image (`resolveBuild`, no Docker call); `start` re-reads the build and verifies its `image_id` with `docker.BuildImage(buildRef(b))` (managed + instance + exactly the build's labels, like `BuiltImage` at the end of the build) before `docker create`. Never accept an image reference from a request again. `project_id`, `image`, `commit`, `engine_version` in views come from the build (`buildCache`); the legacy `servers.project_id` column is unused.
 - Record a launch identity before Docker create. Record the resulting container ID and sealed admin token before Docker start. Normal operations use the verified recorded ID. Interrupted creates require an exact match for the saved launch identity. Unrelated containers are ignored and logged once.

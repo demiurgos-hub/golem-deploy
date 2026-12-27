@@ -68,6 +68,8 @@ type Options struct {
 	// unlimited; the serve flags default to 2048 MiB and 2 CPUs).
 	ServerMemoryMB int
 	ServerCPUs     float64
+	// WorkerCores reserves physical cores by server ID at daemon startup.
+	WorkerCores string
 	// MaxRepoSizeMB bounds the size of each project checkout in MiB
 	// (--max-repo-size-mb); 0 means unlimited.
 	MaxRepoSizeMB int
@@ -172,7 +174,7 @@ func inspectorConfig(o Options, rng ports.Range) (inspectorSettings, error) {
 }
 
 // serverConfig validates the game server settings.
-func serverConfig(o Options) (servers.Config, error) {
+func serverConfig(o Options, logger *slog.Logger) (servers.Config, error) {
 	spec := o.PortRange
 	if spec == "" {
 		spec = ports.DefaultRange
@@ -217,7 +219,13 @@ func serverConfig(o Options) (servers.Config, error) {
 	if backupMax < 1 || backupMax > 1<<20 {
 		return servers.Config{}, errors.New("--backup-max-mb must be between 1 and 1048576")
 	}
-	return servers.Config{Ports: rng, PanelPort: panel, BindAddress: o.PortBindAddress, MemoryMB: o.ServerMemoryMB, CPUs: o.ServerCPUs,
+	cores, err := servers.PlanWorkerCores(o.WorkerCores)
+	if errors.Is(err, servers.ErrCoreCapacity) {
+		logger.Warn("starting without dedicated Worker cores", "reason", err)
+	} else if err != nil {
+		return servers.Config{}, fmt.Errorf("--worker-cores: %w", err)
+	}
+	return servers.Config{Ports: rng, PanelPort: panel, BindAddress: o.PortBindAddress, MemoryMB: o.ServerMemoryMB, CPUs: o.ServerCPUs, WorkerCores: cores,
 		StartTimeout: o.StartTimeout, BackupMaxBytes: int64(backupMax) << 20}, nil
 }
 
@@ -291,7 +299,7 @@ func Run(ctx context.Context, o Options) (err error) {
 	if err != nil {
 		return err
 	}
-	srvCfg, err := serverConfig(o)
+	srvCfg, err := serverConfig(o, logger)
 	if err != nil {
 		return err
 	}

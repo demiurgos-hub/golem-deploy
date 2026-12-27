@@ -134,6 +134,7 @@ Create the first admin account, then start the daemon:
 | `--port-bind-address` | `GOLEM_DEPLOY_PORT_BIND_ADDRESS` | all interfaces | Host IP game ports are published on |
 | `--server-memory-mb` | `GOLEM_DEPLOY_SERVER_MEMORY_MB` | `2048` | Memory limit per server container in MiB, without extra swap (`0`: unlimited) |
 | `--server-cpus` | `GOLEM_DEPLOY_SERVER_CPUS` | `2` | CPU limit per server container (`0`: unlimited) |
+| `--worker-cores` | `GOLEM_DEPLOY_WORKER_CORES` | empty | [Dedicated Linux Worker cores](docs/SERVERS.md#dedicated-worker-cores) by server ID and Worker count, e.g. `3:2,7:1` |
 | `--max-repo-size-mb` | `GOLEM_DEPLOY_MAX_REPO_SIZE_MB` | `10240` | Maximum size of each project checkout in MiB, enforced during clone, pull and Git LFS downloads (`0` = unlimited) |
 | `--static-quota-mb` | `GOLEM_DEPLOY_STATIC_QUOTA_MB` | `5120` | Total size limit of the static file store in MiB (`0`: unlimited) |
 | `--start-timeout` | `GOLEM_DEPLOY_START_TIMEOUT` | `60s` | How long a server start waits for the game to report ready on its admin endpoint (1s–30m) |

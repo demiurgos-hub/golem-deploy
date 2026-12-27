@@ -21,6 +21,8 @@ type Container struct {
 	ImageID  string
 	Labels   map[string]string
 	ServerID int64
+	// CPUSet is the configured Docker CPU list, empty if unrestricted.
+	CPUSet string
 	// State is Docker's status: created, running, paused, restarting,
 	// removing, exited or dead.
 	State        string
@@ -77,6 +79,9 @@ type containerJSON struct {
 	Config struct {
 		Labels map[string]string `json:"Labels"`
 	} `json:"Config"`
+	HostConfig struct {
+		CPUSet string `json:"CpusetCpus"`
+	} `json:"HostConfig"`
 	NetworkSettings struct {
 		Ports map[string][]struct {
 			HostIP   string `json:"HostIp"`
@@ -105,6 +110,7 @@ func (j containerJSON) container() Container {
 		ImageID:      j.Image,
 		Labels:       labels,
 		ServerID:     serverIDLabel(labels),
+		CPUSet:       j.HostConfig.CPUSet,
 		State:        j.State.Status,
 		Running:      j.State.Running,
 		ExitCode:     j.State.ExitCode,

@@ -132,7 +132,7 @@ The preflight still requires `golem.yaml` and a valid `go.mod` (in `server.modul
 
 Golem Deploy configures a game only through `GOLEM_*` environment variables, the engine's deploy contract. The game takes part in that contract with two calls.
 
-**`golem.ServerConfigFromEnv(base)`** returns your base `golem.ServerConfig` with fields replaced from the environment: the WebTransport listen address (`GOLEM_ADDR`), the TLS files and their reload interval (`GOLEM_TLS_*`), the allowed browser origins (`GOLEM_WT_ALLOWED_ORIGINS`) and the tick rate (`GOLEM_TICK_RATE`). Unset variables keep your values; malformed ones are logged and ignored.
+**`golem.ServerConfigFromEnv(base)`** applies the WebTransport listen address (`GOLEM_ADDR`), TLS files and reload interval (`GOLEM_TLS_*`), browser origins (`GOLEM_WT_ALLOWED_ORIGINS`) and tick rate (`GOLEM_TICK_RATE`). Engines with [dedicated Worker cores](SERVERS.md#dedicated-worker-cores) also accept `GOLEM_WORKER_CPUS`. Unset variables keep your values. The engine logs and ignores malformed values.
 
 **The generated `Runtime.Host(ctx, opts)`** runs the server until it gets SIGINT or SIGTERM, and wires up everything else from the environment:
 

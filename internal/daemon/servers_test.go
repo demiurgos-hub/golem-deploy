@@ -22,6 +22,18 @@ import (
 	"github.com/demiurgos-hub/golem-deploy/internal/store"
 )
 
+func TestWorkerCoreCapacityFallback(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux CPU placement")
+	}
+	var messages bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&messages, nil))
+	cfg, err := serverConfig(Options{Listen: "127.0.0.1:8000", WorkerCores: "1:1024", ServerCPUs: 4}, logger)
+	if err != nil || cfg.CPUs != 4 || !strings.Contains(messages.String(), "without dedicated Worker cores") {
+		t.Fatalf("capacity fallback: %v, %s", err, messages.String())
+	}
+}
+
 func TestRunRejectsBadServerSettings(t *testing.T) {
 	cases := []Options{
 		{Listen: "127.0.0.1:8000", PortRange: "80-90"},
@@ -30,6 +42,7 @@ func TestRunRejectsBadServerSettings(t *testing.T) {
 		{Listen: "127.0.0.1:8000", PortBindAddress: "example.com"},
 		{Listen: "127.0.0.1:8000", ServerMemoryMB: 4},
 		{Listen: "127.0.0.1:8000", ServerCPUs: -1},
+		{Listen: "127.0.0.1:8000", WorkerCores: "1:2,1:3"},
 		{Listen: "127.0.0.1:8000", StartTimeout: 10 * time.Millisecond},
 		{Listen: "127.0.0.1:8000", StartTimeout: time.Hour},
 		{Listen: "127.0.0.1:8000", BackupMaxMB: -1},

@@ -112,6 +112,14 @@ func TestD4_ServeDefaults(t *testing.T) {
 	}
 }
 
+func TestWorkerCoreSettings(t *testing.T) {
+	t.Setenv("GOLEM_DEPLOY_WORKER_CORES", "3:2,7:1")
+	_, _, help := runCLI(t, "", "serve", "-h")
+	if !strings.Contains(help, "-worker-cores string") || !strings.Contains(help, `(default "3:2,7:1")`) {
+		t.Fatal(help)
+	}
+}
+
 func TestBuildFlags(t *testing.T) {
 	t.Setenv("GOLEM_DEPLOY_INSECURE_HTTP", "")
 	t.Setenv("GOLEM_DEPLOY_BUILD_TIMEOUT", "")

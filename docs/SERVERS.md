@@ -52,6 +52,18 @@ Every server container is created with:
 - `json-file` logs capped at 3 × 10 MB;
 - the `golem-deploy` bridge network.
 
+## Dedicated Worker cores
+
+On a Linux host running its own Docker daemon, the administrator can reserve physical cores for simulation. Set `GOLEM_DEPLOY_WORKER_CORES=3:2,7:1` or pass `--worker-cores 3:2,7:1` to `serve`. This reserves two cores for server ID 3 and one for server ID 7. Use the server IDs from the panel or API and the **actual number of Workers in each game**. The setting does not change the game's partitioning, Go parallelism or Docker CPU quota. Check `--server-cpus` separately.
+
+1. Build the game with an engine supporting `GOLEM_WORKER_CPUS` and `golem.ServerConfigFromEnv`. Older games can run inside the CPU set but cannot pin their simulation threads.
+2. Stop the affected games before changing assignments. Restart the daemon with the new setting, then start the games. When switching from unrestricted containers, restart games without reservations first. A new reservation fails before replacing the old container if another running game still has access to a requested core. Restart or stop the game named in the job detail.
+3. Check the game startup log for dedicated Worker CPUs or a fallback warning. Each game needs one ID per Worker and at least one physical core left for background work. On a count mismatch the engine continues with ordinary scheduling inside the container.
+
+Deploy groups hardware threads by Linux sibling lists within its allowed CPUs. It plans reservations in server ID order at daemon startup, even for stopped or absent IDs. Remove obsolete entries when deleting games. It uses Docker `--cpuset-cpus` to give each game the shared background CPUs plus one logical CPU for each of its own Workers. The remaining siblings of reserved cores are excluded from all game containers. Other host workloads, including builds, the Inspector hub and games outside this installation, can still use those cores.
+
+Empty configuration preserves Docker's normal scheduling. On insufficient capacity the daemon logs a warning and omits the entire plan. Invalid or repeated IDs, invalid counts, unreadable topology or an explicit configuration on an unsupported platform fail daemon startup. A running game keeps its previous settings until restarted. Changes appear as `restart_required`.
+
 ## Engine deploy contract
 
 The daemon configures every container for the Golem Engine deploy contract (golem-engine v0.4: `golem.ServerConfigFromEnv` and the generated `Runtime.Host`). The game must use it, with **WebTransport as its primary transport** (the WebSocket fallback needs it; a WebSocket-primary game fails to start with these variables). `Runtime.Host` is the usual way, not a requirement: a game may also serve the admin endpoint by calling the engine's `host.Run` with `host.RunOptionsFromEnv` and its own options. What the daemon needs is the admin endpoint on `GOLEM_ADMIN_ADDR`, checked with `GOLEM_ADMIN_TOKEN`, and the game listening on `GOLEM_ADDR`. These variables are injected by the daemon and override operator variables (whose names may not start with `GOLEM_` anyway):
@@ -59,6 +71,7 @@ The daemon configures every container for the Golem Engine deploy contract (gole
 | Variable | Value |
 |----------|-------|
 | `GOLEM_ADDR` | `:7777` (WebTransport, UDP) |
+| `GOLEM_WORKER_CPUS` | Only for a server with [dedicated Worker cores](#dedicated-worker-cores). Ordered, comma-separated logical CPU IDs for the engine. |
 | `GOLEM_HTTP_ADDR` | `:7777` (HTTPS sidecar: realtime config, WebSocket fallback, the game's pages; TCP) |
 | `GOLEM_TLS_CERT_FILE`, `GOLEM_TLS_KEY_FILE` | `/run/golem-deploy/tls/tls.crt`, `/run/golem-deploy/tls/tls.key` |
 | `GOLEM_TLS_RELOAD_INTERVAL` | `30s` (replaced certificates are picked up without a restart) |

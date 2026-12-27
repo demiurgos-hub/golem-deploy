@@ -22,6 +22,8 @@ import (
 // they override operator variables (whose names may not start with
 // docker.ReservedEnvPrefix anyway).
 const (
+	// EnvWorkerCPUs selects the Linux CPU for each simulation loop in Worker order.
+	EnvWorkerCPUs = "GOLEM_WORKER_CPUS"
 	// EnvAddr is the WebTransport (QUIC, UDP) listen address.
 	EnvAddr = "GOLEM_ADDR"
 	// EnvHTTPAddr is the HTTPS sidecar (TCP): realtime config, the
@@ -283,6 +285,9 @@ func (s *Service) configHash(sv store.Server, b *store.Build, p runtimeParams) s
 		fmt.Fprintf(h, "%s=%s\x00", k, env[k])
 	}
 	fmt.Fprintf(h, "%s\x00%v\x00%s", p.certDir, p.groupAdd, sv.DataVolume)
+	if placement := s.cfg.WorkerCores.forServer(sv.ID); placement.allowed != "" {
+		fmt.Fprintf(h, "\x00worker-cores-v1\x00%s\x00%s", placement.allowed, placement.workers)
+	}
 	if inspectorActive(sv, p) {
 		// Only for containers that get the agent variables, so the hash of
 		// every other server stays what it was. The token is derived from

@@ -170,6 +170,9 @@ func (s *Service) launch(ctx context.Context, sv store.Server, log io.Writer, re
 	if dataFingerprint := sv.DataFingerprint; !volumeGone && schemaMismatch(dataFingerprint, b.SchemaFingerprint) {
 		return schemaGuard(sv, b, dataFingerprint)
 	}
+	if err := s.checkWorkerCores(ctx, sv); err != nil {
+		return err
+	}
 	if err := s.removePending(ctx, sv, log); err != nil {
 		return s.failDocker(ctx, sv, "recover the previous create", err)
 	}

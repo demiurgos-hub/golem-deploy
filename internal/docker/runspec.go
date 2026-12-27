@@ -81,6 +81,9 @@ type RunSpec struct {
 	// limit also sets --memory-swap to the same value (no swap).
 	MemoryMB int
 	CPUs     float64
+	// CPUSet is the daemon's comma-separated list of allowed logical CPUs.
+	// Empty leaves placement to Docker. CPUs still limits aggregate CPU time.
+	CPUSet string
 	// PidsLimit zero means DefaultPidsLimit.
 	PidsLimit int
 	// UID and GID zero mean DefaultUID/DefaultGID. Root is not expressible.
@@ -330,6 +333,14 @@ func (s RunSpec) Args(instance, envFilePath string) ([]string, error) {
 	}
 	if s.CPUs > 0 {
 		args = append(args, "--cpus", strconv.FormatFloat(s.CPUs, 'f', -1, 64))
+	}
+	if s.CPUSet != "" {
+		for id := range strings.SplitSeq(s.CPUSet, ",") {
+			if _, err := strconv.ParseUint(id, 10, 31); err != nil {
+				return nil, invalid("cpuset", "expected comma-separated CPU IDs")
+			}
+		}
+		args = append(args, "--cpuset-cpus", s.CPUSet)
 	}
 	args = append(args,
 		"--log-driver", "json-file",

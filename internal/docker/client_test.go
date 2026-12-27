@@ -116,10 +116,21 @@ func TestRunSpecArgvExact(t *testing.T) {
 	}
 }
 
+func TestInvalidCPUSet(t *testing.T) {
+	for _, invalid := range []string{"1,-1", "0,", "1 2", "--privileged", "2,7x"} {
+		s := spec(dockertest.ImageID(1))
+		s.CPUSet = invalid
+		if _, err := s.Args(instance, "/tmp/env"); err == nil {
+			t.Errorf("accepted CPU list %q", invalid)
+		}
+	}
+}
+
 func TestRunSpecOptionsAndExtensionPoints(t *testing.T) {
 	s := spec(dockertest.ImageID(1))
 	s.BindAddress = "::1"
 	s.MemoryMB, s.CPUs, s.PidsLimit, s.GID = 512, 1.5, 64, 1000
+	s.CPUSet = "1,3,7"
 	s.ReadOnlyBinds = []docker.BindMount{{Source: "/srv/certs", Target: "/certs"}}
 	s.DataVolume = &docker.VolumeMount{Name: "golem-deploy-arena-data", Target: "/data"}
 	s.AdminPort, s.AdminHostPort = 9000, 19000
@@ -132,7 +143,7 @@ func TestRunSpecOptionsAndExtensionPoints(t *testing.T) {
 	}
 	joined := strings.Join(args, " ")
 	for _, want := range []string{
-		"--memory 512m --memory-swap 512m", "--cpus 1.5", "--pids-limit 64", "--user 65532:1000",
+		"--memory 512m --memory-swap 512m", "--cpus 1.5", "--cpuset-cpus 1,3,7", "--pids-limit 64", "--user 65532:1000",
 		"--publish [::1]:7005:7777/udp", "--publish [::1]:7005:7777/tcp",
 		"--publish 127.0.0.1:19000:9000/tcp",
 		"--user 65532:1000 --group-add 1001 --network golem-deploy",
