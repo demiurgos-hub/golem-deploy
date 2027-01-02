@@ -34,3 +34,14 @@ it("calculates rates only across consecutive samples of the same process", () =>
   expect(appendSample([a, b], { ...sample(5, 2), mesh_started_ms: 42 })).toHaveLength(1);
   expect(appendSample([a, b], sample(602, 4))).toHaveLength(2);
 });
+
+it("handles delayed responses, missed polls and rollback", () => {
+  const a = sample(10, 4), b = sample(15.1, 55);
+  expect(rate([a, b], 0, "transfers")).toBeCloseTo(10);
+  expect(rate([a, { ...b, gap: true }], 0, "transfers")).toBeNull();
+  expect(appendSample([a, b], b)).toEqual([a, b]);
+  expect(appendSample([a, b], { ...b, sampled_at: a.sampled_at })).toHaveLength(1);
+  b.workers![0].stalled = true;
+  expect(rate([a, b], 0, "transfers")).toBeNull();
+  expect(rate([b, sample(18, 60)], 0, "transfers")).toBeNull();
+});

@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMesh, useMeshHealth } from "@/api/queries";
 import type { MeshLayout, Server, ServerRuntime, WorkerSample } from "@/api/types.gen";
-import { appendSample, rate, time, usage, type Sample } from "@/lib/mesh";
+import { appendSample, continuous, rate, time, usage, type Sample } from "@/lib/mesh";
 import { OpenInspectorButton } from "./inspector";
 import { Badge } from "./ui/badge";
 
-export function MeshBadge({ id }: { id: number }) {
-  const health = useMeshHealth(id);
+export function MeshBadge({ server }: { server: Server }) {
+  const health = useMeshHealth(server);
   const count = health.data?.count;
   const stalled = health.data?.stalled?.length;
-  if (health.isError) return <Badge tone="warning">Health unknown</Badge>;
+  if (health.isError) return count ? <Badge tone="warning">Health unknown</Badge> : null;
   if (stalled) return <Badge tone="danger">{stalled} stalled</Badge>;
   return count ? <Badge tone="success">{count} Workers</Badge> : null;
 }
@@ -57,6 +57,7 @@ function MiniMap({ layout, rows }: { layout: MeshLayout; rows: WorkerSample[] })
 
 const metrics = [
   ["last_ms", "Tick (ms)"],
+  ["usage", "Budget (%)"],
   ["entities", "Entities"],
   ["sessions", "Sessions"],
   ["transfers", "Handoffs/s"],
@@ -72,16 +73,23 @@ function History({ history, id }: { history: Sample[]; id: number }) {
       <p className="my-2 text-xs text-muted-foreground">Last 10 minutes · Gaps indicate missing samples</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {metrics.map(([key, label]) => {
-          const values = history.map((s, i) =>
-            key === "transfers" || key === "rejected" ? rate(history.slice(Math.max(0, i - 1), i + 1), id, key) : (s.workers?.[id]?.[key] ?? null),
-          );
+          const values = history.map((s, i) => {
+            const worker = s.workers?.[id];
+            if (!worker) return null;
+            if (key === "transfers" || key === "rejected") return rate(history.slice(Math.max(0, i - 1), i + 1), id, key);
+            if (key === "usage") return usage(worker);
+            if (key === "last_ms" && (!worker.tick || worker.stalled)) return null;
+            return worker[key];
+          });
+          const points: { x: number; y: number }[] = [];
           const peak = Math.max(1, ...values.map((v) => v ?? 0));
           let path = "";
           values.forEach((v, i) => {
             if (v === null) return;
             const x = 200 - (end - time(history[i])) / 3000;
             const y = 39 - (36 * v) / peak;
-            const gap = i === 0 || values[i - 1] === null || time(history[i]) - time(history[i - 1]) > 5000;
+            const gap = i === 0 || values[i - 1] === null || !continuous(history[i - 1], history[i]);
+            if (gap && (values[i + 1] == null || !continuous(history[i], history[i + 1]))) points.push({ x, y });
             path += (gap ? "M" : "L") + x + " " + y + " ";
           });
           return (
@@ -89,6 +97,7 @@ function History({ history, id }: { history: Sample[]; id: number }) {
               {label} <strong>{values.at(-1)?.toFixed(1) ?? "—"}</strong>
               <svg viewBox="0 0 202 42" className="mt-1 h-12 w-full" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 39H202" stroke="currentColor" opacity=".2" />
+                {points.map(({ x, y }) => <circle key={x} cx={x} cy={y} r={2} fill="currentColor" />)}
                 <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
               </svg>
             </div>
@@ -99,12 +108,23 @@ function History({ history, id }: { history: Sample[]; id: number }) {
   );
 }
 
-export function ServerMesh({ server, runtime }: { server: Server; runtime: ServerRuntime }) {
+export function ServerMesh({ server, runtime, failedAt }: { server: Server; runtime: ServerRuntime; failedAt: number }) {
   const [expanded, setExpanded] = useState(false);
   const [selected, select] = useState<number | null>(null);
   const [history, setHistory] = useState<Sample[]>([runtime]);
-  if (history.at(-1)?.sampled_at !== runtime.sampled_at && time(runtime) > time(history[history.length - 1]))
-    setHistory(appendSample(history, runtime));
+  const [hidden, setHidden] = useState(false);
+  const [lastFailure, setLastFailure] = useState(failedAt);
+  useEffect(() => {
+    const onVisibility = () => { if (document.hidden) setHidden(true); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  const previous = history[history.length - 1];
+  if (previous.sampled_at !== runtime.sampled_at || previous.uptime_seconds > runtime.uptime_seconds) {
+    setHistory(appendSample(history, { ...runtime, gap: hidden || failedAt !== lastFailure }));
+    setHidden(false);
+    setLastFailure(failedAt);
+  }
   const layout = useMesh(server.id, runtime.mesh_started_ms ?? 0, expanded);
   const rows = runtime.workers ?? [];
   const stalled = rows.filter((w) => w.stalled);
@@ -161,8 +181,8 @@ export function ServerMesh({ server, runtime }: { server: Server; runtime: Serve
                       {[
                         measured ? w.entities : "—",
                         measured ? w.sessions : "—",
-                        measured && !w.stalled ? w.last_ms.toFixed(2) + " ms" : "—",
-                        measured && !w.stalled ? usage(w) + "%" : "—",
+                        measured && w.tick && !w.stalled ? w.last_ms.toFixed(2) + " ms" : "—",
+                        measured && w.tick && !w.stalled ? usage(w) + "%" : "—",
                         measured ? (rates[w.id]?.toFixed(1) ?? "—") : "—",
                       ].map((v, i) => (
                         <td key={i} className="p-2">

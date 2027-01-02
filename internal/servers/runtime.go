@@ -93,7 +93,7 @@ func (s *Service) Mesh(ctx context.Context, id int64) (apitypes.MeshLayout, erro
 	defer c.Close()
 	m, err := c.Mesh(ctx)
 	if err != nil {
-		return apitypes.MeshLayout{}, ErrAdminUnavailable
+		return apitypes.MeshLayout{}, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
 	}
 	return m, nil
 }
@@ -113,7 +113,7 @@ func (s *Service) MeshHealth(ctx context.Context, id int64) (apitypes.MeshHealth
 	defer c.Close()
 	r, err := c.Ready(ctx)
 	if err != nil {
-		return apitypes.MeshHealth{}, ErrAdminUnavailable
+		return apitypes.MeshHealth{}, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
 	}
 	return r.Mesh, nil
 }

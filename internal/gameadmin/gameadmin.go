@@ -35,7 +35,7 @@ import (
 const (
 	// RequestTimeout bounds one request, connection included.
 	RequestTimeout = 3 * time.Second
-	// MaxResponseBytes caps a response body; larger answers are refused.
+	// MaxResponseBytes caps JSON bodies without a mesh-specific budget.
 	MaxResponseBytes = 64 << 10
 	// MaxString caps every string taken from an answer, in bytes.
 	MaxString = 128
@@ -168,7 +168,16 @@ func (c *Client) request(ctx context.Context, method, path string, timeout time.
 		return 0, ErrBadResponse
 	}
 	// Bound decoded bytes and wire overhead (e.g. chunk metadata).
-	c.wire.N = 2 * MaxResponseBytes
+	limit := MaxResponseBytes
+	switch path {
+	case "/ready":
+		limit = 128 << 10
+	case "/stats":
+		limit = 512 << 10
+	case "/mesh":
+		limit = 1 << 20
+	}
+	c.wire.N = 2 * int64(limit)
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return resp.StatusCode, fmt.Errorf("%w: status %d", ErrUnauthorized, resp.StatusCode)
@@ -181,12 +190,12 @@ func (c *Client) request(ctx context.Context, method, path string, timeout time.
 	if resp.Header.Get("Content-Encoding") != "" {
 		return resp.StatusCode, fmt.Errorf("%w: encoded body", ErrBadResponse)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxResponseBytes+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
 	if err != nil {
 		return resp.StatusCode, ErrUnreachable
 	}
-	if len(body) > MaxResponseBytes {
-		return resp.StatusCode, fmt.Errorf("%w: body larger than %d bytes", ErrBadResponse, MaxResponseBytes)
+	if len(body) > limit {
+		return resp.StatusCode, fmt.Errorf("%w: body larger than %d bytes", ErrBadResponse, limit)
 	}
 	if err := json.Unmarshal(body, dst); err != nil {
 		return resp.StatusCode, fmt.Errorf("%w: malformed JSON", ErrBadResponse)

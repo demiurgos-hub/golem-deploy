@@ -161,7 +161,7 @@ export function ServersPage() {
               cell: (s) => (
                 <span className="inline-flex flex-wrap items-center gap-1.5">
                   <ServerStateBadge server={s} />
-                  {s.state === "running" && <MeshBadge id={s.id} />}
+                  {s.state === "running" && <MeshBadge server={s} />}
                   {s.restart_required && <Badge tone="warning">Restart required</Badge>}
                   {s.data.schema_mismatch && (
                     <Badge tone="danger" title="The saved world has another schema than the server's build, so the server will not start. Open the server for the ways out.">

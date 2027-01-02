@@ -425,7 +425,7 @@ function RuntimeSection({ server }: { server: Server }) {
             <Metric label="Entities" value={r.entities.toLocaleString()} />
             <Metric label="Uptime" value={formatDuration(r.uptime_seconds)} />
           </div>
-          {r.workers?.length ? <ServerMesh key={r.mesh_started_ms ?? server.id} server={server} runtime={r} /> : null}
+          {r.workers?.length ? <ServerMesh key={[server.container_id, server.started_at, r.mesh_started_ms].join("/")} failedAt={runtime.errorUpdatedAt} server={server} runtime={r} /> : null}
           <DetailList
             items={[
               {

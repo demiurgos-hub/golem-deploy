@@ -222,10 +222,10 @@ export function useMesh(id: number, started: number, expanded: boolean) {
   });
 }
 
-export function useMeshHealth(id: number) {
+export function useMeshHealth({ id, container_id, started_at }: Server) {
   const api = useApi();
   return useQuery({
-    queryKey: qk.servers.meshHealth(id),
+    queryKey: qk.servers.meshHealth(id, container_id, started_at),
     queryFn: ({signal}) => api.servers.meshHealth(id,signal),
     staleTime: POLL_IDLE_MS, refetchInterval: POLL_IDLE_MS, retry: false,
   });
@@ -235,7 +235,7 @@ export function useServerRuntime(server: Server | undefined) {
   const api = useApi();
   const running = server?.state === "running";
   return useQuery({
-    queryKey: qk.servers.runtime(server?.id ?? 0),
+    queryKey: [...qk.servers.runtime(server?.id ?? 0), server?.container_id, server?.started_at],
     queryFn: ({ signal }) => api.servers.runtime(server?.id ?? 0, signal),
     enabled: running,
     staleTime: 0,

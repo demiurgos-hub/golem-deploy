@@ -59,6 +59,9 @@ it("loads the layout on expansion, shows the stalled Worker first and opens its 
   await user.click(buttons[0]);
   expect(panel.getByText(/Local tick 309/)).toBeInTheDocument();
   expect(panel.getByText(/Last 10 minutes/)).toBeInTheDocument();
+  expect(panel.getByText(/Budget \(%\)/)).toHaveTextContent("—");
+  expect(panel.getByText(/Tick \(ms\)/)).toHaveTextContent("—");
+  expect(summary.parentElement!.querySelector("svg circle")).toBeInTheDocument();
   await user.click(summary);
   await user.click(summary);
   expect(requests).toBe(1);

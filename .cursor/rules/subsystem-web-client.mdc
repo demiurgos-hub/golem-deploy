@@ -30,3 +30,5 @@ alwaysApply: false
 - Verification: `npm run lint` (zero warnings), `npm test` (Vitest + Testing Library, jsdom; `src/test/contract.test.tsx`, `src/test/contract-updates.test.tsx` and `src/test/milestone3.test.tsx` pin contract behaviour; wire fixtures with every field are in `src/test/fixtures.ts`), `npm run build` (type-check + bundle for Go embedding). For UI changes that touch the daemon, also run the built binary against a temp data dir and exercise the flow in a browser (a project, a build, a server started from it, its runtime view and game URL).
 
 - Carry optional workerId through enter.js only as a numeric focus hint. The session response determines targetId. Cache mesh geometry by server and process start. Derive rates from consecutive visible runtime polls.
+
+- Mesh monitoring. Key runtime and health by container launch. Use consecutive visible samples for rates and history. Treat failures, hidden tabs and intervals over six seconds as gaps.
