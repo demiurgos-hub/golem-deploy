@@ -172,3 +172,9 @@ Docker publishes ports by programming iptables/nftables directly, **bypassing uf
 - [GAME_INTEGRATION.md](GAME_INTEGRATION.md#5-the-environment-golem-deploy-injects): the environment a game gets.
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md#players-cannot-connect): when players cannot connect.
 - [SECURITY.md](SECURITY.md#network-isolation): what the network isolation protects and what not.
+
+## Monitor a server mesh
+
+Expand **Server mesh** under Game runtime to compare Worker load and tick progress. Select a Worker for ten minutes of recent samples while the page is open. Gaps mean no sample was available. A stalled Worker makes the game unready even when Docker still reports it as running. Restart the entire server if the stall persists.
+
+Use **Open in Inspector** in a Worker row to focus its region. Deploy needs a mesh-capable Inspector hub for this feature. Health checks and the layout view also work with the Inspector disabled.

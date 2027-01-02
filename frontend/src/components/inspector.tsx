@@ -67,12 +67,13 @@ const OFFER_DESCRIPTIONS: Record<OfferReason, string> = {
  * when it expires.
  */
 export function OpenInspectorButton({
-  serverId,
+  serverId, workerId,
   label = "Open Inspector",
   size = "sm",
   variant = "outline",
 }: {
   serverId?: number;
+  workerId?: number;
   label?: string;
   size?: "sm" | "md";
   variant?: "outline" | "primary";
@@ -121,7 +122,7 @@ export function OpenInspectorButton({
     api.inspector
       .createSession(serverId === undefined ? {} : { server_id: serverId })
       .then((session) => {
-        const url = inspectorEntryUrl(session);
+        const url = inspectorEntryUrl(session, window.location, workerId);
         if (url === null) {
           throw new ApiError({ status: 200, code: "invalid_response", message: "The daemon sent an Inspector link this page cannot use." });
         }

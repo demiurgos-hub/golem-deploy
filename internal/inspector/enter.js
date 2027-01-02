@@ -72,6 +72,8 @@
     var dest = '/';
     if (typeof body.target_id === 'string' && body.target_id !== '') {
       dest = '/?targetId=' + encodeURIComponent(body.target_id);
+      var focus = /^\?workerId=(0|[1-9][0-9]{0,2})$/.exec(loc.search || '');
+      if (focus && Number(focus[1]) < 512) dest += '&workerId=' + focus[1];
     }
     loc.replace(dest);
   }, function () {

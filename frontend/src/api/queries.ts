@@ -213,6 +213,24 @@ export function useBuild(id: number) {
  * is visible. 409 (not running) and 503 (admin endpoint silent, Docker
  * unreachable) are expected answers, not failures to retry.
  */
+export function useMesh(id: number, started: number, expanded: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: qk.servers.mesh(id, started),
+    queryFn: ({signal}) => api.servers.mesh(id,signal),
+    enabled: expanded && started > 0, staleTime: Infinity, retry: false,
+  });
+}
+
+export function useMeshHealth(id: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: qk.servers.meshHealth(id),
+    queryFn: ({signal}) => api.servers.meshHealth(id,signal),
+    staleTime: POLL_IDLE_MS, refetchInterval: POLL_IDLE_MS, retry: false,
+  });
+}
+
 export function useServerRuntime(server: Server | undefined) {
   const api = useApi();
   const running = server?.state === "running";

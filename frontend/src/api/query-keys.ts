@@ -37,6 +37,8 @@ export const qk = {
     list: ["servers", "list"] as const,
     detail: (id: number) => ["servers", "detail", id] as const,
     stats: (id: number) => ["servers", "stats", id] as const,
+    mesh: (id:number, started:number) => ["servers","mesh",id,started] as const,
+    meshHealth: (id:number) => ["servers","mesh-health",id] as const,
     runtime: (id: number) => ["servers", "runtime", id] as const,
   },
   backups: {

@@ -43,7 +43,7 @@ import type {
   ServerExport,
   ServerImportResult,
   ServerList,
-  ServerRuntime,
+  MeshLayout, MeshHealth, ServerRuntime,
   ServerStats,
   SessionResponse,
   SetupRequest,
@@ -181,6 +181,10 @@ export function createEndpoints(c: ApiClient) {
       restart: (id: number) => c.request<Job>("POST", `/servers/${seg(id)}/restart`),
       stats: (id: number, signal?: AbortSignal) =>
         c.request<ServerStats>("GET", `/servers/${seg(id)}/stats`, { signal }),
+      mesh: (id: number, signal?: AbortSignal) =>
+        c.request<MeshLayout>("GET", `/servers/${seg(id)}/mesh`, { signal }),
+      meshHealth: (id: number, signal?: AbortSignal) =>
+        c.request<MeshHealth>("GET", `/servers/${seg(id)}/mesh-health`, { signal }),
       runtime: (id: number, signal?: AbortSignal) =>
         c.request<ServerRuntime>("GET", `/servers/${seg(id)}/runtime`, { signal }),
       connectivity: (id: number, signal?: AbortSignal) =>

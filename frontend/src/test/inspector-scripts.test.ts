@@ -257,6 +257,10 @@ const ok = (body: object) => async () => new Response(JSON.stringify(body), { st
 const text = () => [document.title, document.getElementById("title")?.textContent, document.getElementById("text")?.textContent];
 
 describe("enter.js", () => {
+  it.each([["0","&workerId=0"],["512",""],["2&targetId=elsewhere",""]])("forwards only a bounded Worker hint %s", async (hint,suffix) => {
+    const {w} = enter("?workerId=" + hint + "#t=" + TICKET, ok({key:KEY,target_id:"arena"}));
+    await vi.waitFor(() => expect(w.location.replace).toHaveBeenCalledWith("/?targetId=arena" + suffix));
+  });
   it("removes the fragment at once, exchanges the ticket, keeps the key and opens the target", async () => {
     const { w, fetch } = enter("#t=" + TICKET, ok({ key: KEY, target_id: "arena one" }));
     expect(w.history.replaceState).toHaveBeenCalledWith(null, "", "/_golem-deploy/enter");

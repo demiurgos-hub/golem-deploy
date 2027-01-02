@@ -20,6 +20,7 @@ import {
 import { buildName } from "@/components/builds";
 import { CertificateDetails } from "@/components/certificate";
 import { EnvEditor } from "@/components/env-editor";
+import { ServerMesh } from "@/components/mesh";
 import { ServerInspectorSection } from "@/components/inspector";
 import { InlineJob, JobsPanel, useShownJob } from "@/components/jobs";
 import { OriginsEditor, hasOriginErrors, noOriginErrors, originErrorsFrom, validateOrigins, type OriginErrors } from "@/components/origins-editor";
@@ -424,6 +425,7 @@ function RuntimeSection({ server }: { server: Server }) {
             <Metric label="Entities" value={r.entities.toLocaleString()} />
             <Metric label="Uptime" value={formatDuration(r.uptime_seconds)} />
           </div>
+          {r.workers?.length ? <ServerMesh key={r.mesh_started_ms ?? server.id} server={server} runtime={r} /> : null}
           <DetailList
             items={[
               {

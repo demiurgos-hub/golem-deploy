@@ -1572,7 +1572,7 @@ export function createMockTransport(real: Transport): Transport {
       return json(st, 201, { created });
     }
     if ((m = path.match(/^\/servers\/(\d+)\/profile$/)) && method === "GET") return profile(Number(m[1]), query);
-    if ((m = path.match(/^\/servers\/(\d+)(\/start|\/stop|\/restart|\/logs|\/stats|\/runtime|\/connectivity|\/backups|\/restore|\/data\/reset)?$/))) {
+    if ((m = path.match(/^\/servers\/(\d+)(\/start|\/stop|\/restart|\/logs|\/stats|\/mesh-health|\/mesh|\/runtime|\/connectivity|\/backups|\/restore|\/data\/reset)?$/))) {
       const s = st.servers.find((x) => x.id === Number(m?.[1]));
       if (!s) return fail(st, 404, "not_found", "server not found");
       const sub = m[2];
@@ -1771,6 +1771,8 @@ export function createMockTransport(real: Transport): Transport {
         }
         return textStream(serverLogStream(s, tail, follow, release));
       }
+      if (sub === "/mesh-health" && method === "GET") return json(st, 200, { count: 0 });
+      if (sub === "/mesh" && method === "GET") return fail(st, 503, "service_unavailable", "No mesh layout");
       if ((sub === "/stats" || sub === "/runtime") && method === "GET") {
         if (s.state === "missing") return fail(st, 409, "conflict", "the server has no container yet; start it first");
         if (s.state === "unknown") return fail(st, 503, "service_unavailable", "Docker is unreachable");

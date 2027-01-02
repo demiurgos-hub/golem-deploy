@@ -23,12 +23,13 @@ export function inspectorAddress(publicUrl: string, port: number, loc: PageLocat
  * The one-time entry link: the Inspector's address followed by the session's
  * absolute path, whose fragment (`#t=<ticket>`) is kept as it is.
  */
-export function inspectorEntryUrl(session: InspectorSession, loc: PageLocation = window.location): string | null {
+export function inspectorEntryUrl(session: InspectorSession, loc: PageLocation = window.location, workerId?: number): string | null {
   const base = inspectorAddress(session.public_url, session.port, loc);
   // Only an absolute path on that address: never another host ("//x") or scheme.
   if (base === null || !session.path.startsWith("/") || session.path.startsWith("//") || session.path.includes("\\")) return null;
   try {
     const u = new URL(base + session.path);
+    if (workerId !== undefined && Number.isSafeInteger(workerId) && workerId >= 0) u.searchParams.set("workerId",String(workerId));
     return u.origin === new URL(base).origin ? u.href : null;
   } catch {
     return null;
