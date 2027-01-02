@@ -107,17 +107,9 @@ func (s *Service) Profile(ctx context.Context, id int64, kind apitypes.ProfileKi
 		return Profile{}, ErrProfileInProgress
 	}
 	defer s.profiling.Delete(id)
-	port := ct.LoopbackPort(AdminContainerPort)
-	if port == 0 {
-		return Profile{}, fmt.Errorf("%w: the container publishes no admin port", ErrAdminUnavailable)
-	}
-	token, err := s.openAdminToken(sv)
+	c, err := s.adminClient(sv, ct, gameadmin.New)
 	if err != nil {
-		return Profile{}, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
-	}
-	c, err := gameadmin.New(port, token)
-	if err != nil {
-		return Profile{}, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
+		return Profile{}, err
 	}
 	data, err := c.Profile(ctx, string(kind), n)
 	switch {

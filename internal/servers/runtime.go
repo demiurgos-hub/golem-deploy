@@ -8,6 +8,7 @@ import (
 	"github.com/demiurgos-hub/golem-deploy/internal/apitypes"
 	"github.com/demiurgos-hub/golem-deploy/internal/docker"
 	"github.com/demiurgos-hub/golem-deploy/internal/gameadmin"
+	"github.com/demiurgos-hub/golem-deploy/internal/store"
 )
 
 // Runtime reads what the running game reports through its admin endpoint
@@ -69,6 +70,11 @@ func (s *Service) runtimeClient(ctx context.Context, id int64) (*gameadmin.Clien
 	if !adminRunning(*ct) {
 		return nil, ErrNotRunning
 	}
+	return s.adminClient(sv, ct, gameadmin.NewSession)
+}
+
+// Runtime must reuse one connection. Profiles use a dedicated capture connection.
+func (s *Service) adminClient(sv store.Server, ct *docker.Container, open func(int, string) (*gameadmin.Client, error)) (*gameadmin.Client, error) {
 	port := ct.LoopbackPort(AdminContainerPort)
 	if port == 0 {
 		return nil, fmt.Errorf("%w: the container publishes no admin port", ErrAdminUnavailable)
@@ -77,7 +83,7 @@ func (s *Service) runtimeClient(ctx context.Context, id int64) (*gameadmin.Clien
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
 	}
-	c, err := gameadmin.NewSession(port, token)
+	c, err := open(port, token)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
 	}

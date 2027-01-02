@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useMesh, useMeshHealth } from "@/api/queries";
 import type { MeshLayout, Server, ServerRuntime, WorkerSample } from "@/api/types.gen";
-import { appendSample, continuous, rate, time, usage, type Sample } from "@/lib/mesh";
+import { appendSample, continuous, loadColor, rate, time, usage, type Sample } from "@/lib/mesh";
 import { OpenInspectorButton } from "./inspector";
 import { Badge } from "./ui/badge";
 
@@ -26,9 +26,8 @@ function MiniMap({ layout, rows }: { layout: MeshLayout; rows: WorkerSample[] })
   return (
     <svg className="h-48 w-full rounded-md bg-muted" role="img" aria-label="Worker load by region" viewBox={[left, top, width, height].join(" ")}>
       {layout.regions.map((r) => {
-        const w = rows[r.id],
-          load = usage(w) ?? 0;
-        const color = w.stalled ? "#dc2626" : load >= 100 ? "#ea580c" : load >= 75 ? "#d97706" : "#059669";
+        const w = rows[r.id];
+        const color = loadColor(w);
         return (
           <g key={r.id}>
             <polygon

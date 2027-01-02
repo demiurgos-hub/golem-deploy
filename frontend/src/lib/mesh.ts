@@ -35,3 +35,10 @@ export function rate(history: Sample[], id: number, key: "transfers" | "rejected
 export function usage(w: WorkerSample) {
   return w.tick && !w.stalled && w.budget_ms ? Math.round((w.last_ms / w.budget_ms) * 100) : null;
 }
+
+export function loadColor(worker: WorkerSample) {
+  const load = usage(worker);
+  if (worker.stalled) return "#dc2626";
+  if (load === null) return "#94a3b8";
+  return load >= 100 ? "#ea580c" : load >= 75 ? "#d97706" : "#059669";
+}
