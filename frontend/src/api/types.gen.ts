@@ -1387,6 +1387,57 @@ export interface JobList {
 }
 
 //////////
+// source: mesh.go
+
+/**
+ * WorkerSample describes a single simulation loop. Counters are cumulative.
+ */
+export interface WorkerSample {
+  id: number /* int */;
+  tick: number /* int64 */;
+  age_ms: number /* float64 */;
+  stalled: boolean;
+  entities: number /* int */;
+  sessions: number /* int */;
+  last_ms: number /* float64 */;
+  budget_ms: number /* float64 */;
+  overruns: number /* int64 */;
+  transfers: number /* int64 */;
+  rejected: number /* int64 */;
+  pending: number /* int */;
+  handoff_ms: number /* float64 */;
+}
+/**
+ * MeshHealth is the lightweight readiness summary on the server list.
+ */
+export interface MeshHealth {
+  count: number /* int */;
+  stalled?: number /* int */[];
+}
+/**
+ * MeshPoint is a horizontal world coordinate.
+ */
+export interface MeshPoint {
+  x: number /* float64 */;
+  y: number /* float64 */;
+}
+/**
+ * MeshRegion is one bounded Worker region.
+ */
+export interface MeshRegion {
+  id: number /* int */;
+  site: MeshPoint;
+  polygon: MeshPoint[];
+  neighbours?: number /* int */[];
+}
+/**
+ * MeshLayout lists fixed regions in Worker order.
+ */
+export interface MeshLayout {
+  regions: MeshRegion[];
+}
+
+//////////
 // source: projects.go
 
 /**
@@ -1803,6 +1854,9 @@ export interface ServerImportResult {
  * the game and is bounded and sanitised by the daemon.
  */
 export interface ServerRuntime {
+  workers?: WorkerSample[];
+  mesh_started_ms?: number /* int64 */;
+  stalled_workers?: number /* int */[];
   /**
    * Ready reports whether the game accepts players; NotReadyReason is the
    * game's reason otherwise (e.g. "starting", "stopping").

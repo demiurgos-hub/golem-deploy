@@ -155,11 +155,12 @@ const DefaultSnapshotDeadline = 3 * time.Minute
 
 // Service implements server operations. It is safe for concurrent use.
 type Service struct {
-	store  *store.Store
-	box    *secrets.Box
-	docker *docker.Client
-	cfg    Config
-	logger *slog.Logger
+	healthSlots chan struct{}
+	store       *store.Store
+	box         *secrets.Box
+	docker      *docker.Client
+	cfg         Config
+	logger      *slog.Logger
 
 	// writeMu serialises create, update and import in this process so
 	// auto-assigned ports do not race; env updates are additionally
@@ -210,7 +211,7 @@ func New(st *store.Store, box *secrets.Box, dc *docker.Client, cfg Config, logge
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
 	}
-	return &Service{store: st, box: box, docker: dc, cfg: cfg, logger: logger}
+	return &Service{healthSlots: make(chan struct{}, 4), store: st, box: box, docker: dc, cfg: cfg, logger: logger}
 }
 
 // BackupMaxBytes returns the largest data directory a backup accepts.

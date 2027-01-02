@@ -220,6 +220,9 @@ type ServerImportResult struct {
 // running game reports through its admin endpoint. Every value comes from
 // the game and is bounded and sanitised by the daemon.
 type ServerRuntime struct {
+	Workers        []WorkerSample `json:"workers,omitempty"`
+	MeshStartedMs  int64          `json:"mesh_started_ms,omitempty"`
+	StalledWorkers []int          `json:"stalled_workers,omitempty"`
 	// Ready reports whether the game accepts players; NotReadyReason is the
 	// game's reason otherwise (e.g. "starting", "stopping").
 	Ready          bool   `json:"ready"`

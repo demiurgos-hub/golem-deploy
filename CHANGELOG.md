@@ -6,6 +6,7 @@ All notable changes to Golem Deploy are listed here. The format follows [Keep a 
 
 ### Added
 
+- Monitor server mesh regions, Worker health and handoff statistics on running games.
 - Linux operators can reserve physical cores per game using `--worker-cores` or `GOLEM_DEPLOY_WORKER_CORES`. Deploy restricts game containers to their assigned and shared CPUs and supplies Worker placement to compatible Golem Engine builds.
 
 ## [0.1.0-rc.3] - 2026-11-26

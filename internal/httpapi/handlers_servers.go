@@ -435,6 +435,36 @@ func (s *Server) handleServerRuntime(w http.ResponseWriter, r *http.Request) err
 	writeJSON(w, http.StatusOK, rt)
 	return nil
 }
+func (s *Server) handleServerMeshHealth(w http.ResponseWriter, r *http.Request) error {
+	if err := s.needServers(); err != nil {
+		return err
+	}
+	id, err := pathID(r, "id")
+	if err != nil {
+		return err
+	}
+	rt, err := s.servers.MeshHealth(r.Context(), id)
+	if err != nil {
+		return serversError("server", err)
+	}
+	writeJSON(w, http.StatusOK, rt)
+	return nil
+}
+func (s *Server) handleServerMesh(w http.ResponseWriter, r *http.Request) error {
+	if err := s.needServers(); err != nil {
+		return err
+	}
+	id, err := pathID(r, "id")
+	if err != nil {
+		return err
+	}
+	rt, err := s.servers.Mesh(r.Context(), id)
+	if err != nil {
+		return serversError("server", err)
+	}
+	writeJSON(w, http.StatusOK, rt)
+	return nil
+}
 
 func (s *Server) handleServerConnectivity(w http.ResponseWriter, r *http.Request) error {
 	if err := s.needServers(); err != nil {

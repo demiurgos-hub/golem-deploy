@@ -1,5 +1,5 @@
 ---
-description: HTTP server, route table, middleware and error envelope
+description: Mesh health and layout, HTTP server, route table, middleware and error envelope
 globs: "internal/httpapi/**/*.go"
 alwaysApply: false
 ---
@@ -20,3 +20,5 @@ alwaysApply: false
 - Server PATCH returns `409 job_in_progress` for port or build changes during a server job. A different project's build is a validation error on `build_id`.
 - Password hashing and checks only through `passwords.go` (see the auth rule). When selecting plaintext, `CheckListen` resolves `localhost` and requires every address to be loopback. An effective game host is also an allowed panel host when no public-host list is configured.
 - Verify with `go test ./internal/httpapi/...`.
+
+- Developer mesh-health uses bounded readiness requests. Validate optional runtime Worker samples and mesh geometry in gameadmin. Keep legacy runtime data usable.

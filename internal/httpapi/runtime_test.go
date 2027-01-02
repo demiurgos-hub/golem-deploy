@@ -35,6 +35,10 @@ func TestServerRuntimeRoute(t *testing.T) {
 	errBody(t, d.call("GET", path, d.devTok, nil), http.StatusConflict, apitypes.ErrorCodeConflict)
 	errBody(t, d.call("GET", "/api/v1/servers/999/runtime", d.devTok, nil), http.StatusNotFound, apitypes.ErrorCodeNotFound)
 	d.start(s.ID)
+	summary := decode[apitypes.MeshHealth](t, d.call("GET", strings.TrimSuffix(path, "runtime")+"mesh-health", d.devTok, nil))
+	if summary.Count != 0 {
+		t.Fatal(summary)
+	}
 	rt := decode[apitypes.ServerRuntime](t, d.call("GET", path, d.devTok, nil))
 	if !rt.Ready || rt.Sessions != 3 || rt.Entities != 42 || rt.Tick.Tick != 250 || rt.EngineVersion != "v0.4.0-rc.1" || rt.SchemaFingerprint != "sf-0123456789abcdef" {
 		t.Fatalf("%+v", rt)

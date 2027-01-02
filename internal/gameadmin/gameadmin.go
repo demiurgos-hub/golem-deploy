@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/demiurgos-hub/golem-deploy/internal/apitypes"
 	"io"
 	"math"
 	"mime"
@@ -207,6 +208,7 @@ func containsInt(list []int, v int) bool {
 
 // Readiness is the answer of GET /ready.
 type Readiness struct {
+	Mesh  apitypes.MeshHealth
 	Ready bool
 	// Reason is the engine's reason when not ready ("starting",
 	// "stopping"), sanitised.
@@ -217,14 +219,16 @@ type Readiness struct {
 // {"ready":true}; 503 with a reason while starting or stopping).
 func (c *Client) Ready(ctx context.Context) (Readiness, error) {
 	var v struct {
-		Ready  bool   `json:"ready"`
-		Reason string `json:"reason"`
+		WorkerCount json.RawMessage `json:"worker_count"`
+		Stalled     json.RawMessage `json:"stalled_workers"`
+		Ready       bool            `json:"ready"`
+		Reason      string          `json:"reason"`
 	}
 	status, err := c.get(ctx, "/ready", &v, http.StatusOK, http.StatusServiceUnavailable)
 	if err != nil {
 		return Readiness{}, err
 	}
-	return Readiness{Ready: status == http.StatusOK && v.Ready, Reason: c.clean(v.Reason, 32)}, nil
+	return Readiness{Mesh: parseHealth(v.WorkerCount, v.Stalled), Ready: status == http.StatusOK && v.Ready, Reason: c.clean(v.Reason, 32)}, nil
 }
 
 // Info is the sanitised answer of GET /info.
@@ -331,6 +335,8 @@ func (c *Client) Snapshot(ctx context.Context) (time.Duration, error) {
 
 // Stats is the sanitised answer of GET /stats.
 type Stats struct {
+	Workers       []apitypes.WorkerSample
+	MeshStartedMs int64
 	UptimeSeconds float64
 	Sessions      int
 	Entities      int
@@ -345,9 +351,11 @@ type Stats struct {
 // Stats reads session, entity and tick statistics.
 func (c *Client) Stats(ctx context.Context) (Stats, error) {
 	var v struct {
-		UptimeSeconds float64 `json:"uptime_seconds"`
-		Sessions      float64 `json:"sessions"`
-		Entities      float64 `json:"entities"`
+		Workers       json.RawMessage `json:"workers"`
+		MeshStartedMs json.RawMessage `json:"mesh_started_ms"`
+		UptimeSeconds float64         `json:"uptime_seconds"`
+		Sessions      float64         `json:"sessions"`
+		Entities      float64         `json:"entities"`
 		Tick          struct {
 			Tick     float64 `json:"tick"`
 			Rate     float64 `json:"rate"`
@@ -360,7 +368,12 @@ func (c *Client) Stats(ctx context.Context) (Stats, error) {
 	if _, err := c.get(ctx, "/stats", &v, http.StatusOK); err != nil {
 		return Stats{}, err
 	}
+	var started int64
+	if json.Unmarshal(v.MeshStartedMs, &started) != nil || started < 0 || started > 1<<53-1 {
+		started = 0
+	}
 	return Stats{
+		Workers: parseWorkers(v.Workers, started), MeshStartedMs: started,
 		UptimeSeconds: clampFloat(v.UptimeSeconds),
 		Sessions:      clampInt(v.Sessions),
 		Entities:      clampInt(v.Entities),

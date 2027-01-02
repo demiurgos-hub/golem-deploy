@@ -16,31 +16,9 @@ import (
 // endpoint does not answer within the contract. Every value is bounded and
 // sanitised by gameadmin.
 func (s *Service) Runtime(ctx context.Context, id int64, now time.Time) (apitypes.ServerRuntime, error) {
-	sv, err := s.load(ctx, id)
+	c, err := s.runtimeClient(ctx, id)
 	if err != nil {
 		return apitypes.ServerRuntime{}, err
-	}
-	ct, err := s.container(ctx, sv)
-	if err != nil {
-		return apitypes.ServerRuntime{}, err
-	}
-	if ct == nil {
-		return apitypes.ServerRuntime{}, ErrNoContainer
-	}
-	if !adminRunning(*ct) {
-		return apitypes.ServerRuntime{}, ErrNotRunning
-	}
-	port := ct.LoopbackPort(AdminContainerPort)
-	if port == 0 {
-		return apitypes.ServerRuntime{}, fmt.Errorf("%w: the container publishes no admin port", ErrAdminUnavailable)
-	}
-	token, err := s.openAdminToken(sv)
-	if err != nil {
-		return apitypes.ServerRuntime{}, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
-	}
-	c, err := gameadmin.NewSession(port, token)
-	if err != nil {
-		return apitypes.ServerRuntime{}, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
 	}
 	defer c.Close()
 	r, err := c.Ready(ctx)
@@ -56,7 +34,7 @@ func (s *Service) Runtime(ctx context.Context, id int64, now time.Time) (apitype
 		return apitypes.ServerRuntime{}, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
 	}
 	return apitypes.ServerRuntime{
-		Ready:          r.Ready,
+		Workers: st.Workers, StalledWorkers: r.Mesh.Stalled, MeshStartedMs: st.MeshStartedMs, Ready: r.Ready,
 		NotReadyReason: r.Reason,
 		Sessions:       st.Sessions,
 		Entities:       st.Entities,
@@ -75,3 +53,67 @@ func (s *Service) Runtime(ctx context.Context, id int64, now time.Time) (apitype
 
 // Docker may set Running for paused or restarting containers as well.
 func adminRunning(c docker.Container) bool { return c.Running && c.State == "running" }
+
+func (s *Service) runtimeClient(ctx context.Context, id int64) (*gameadmin.Client, error) {
+	sv, err := s.load(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	ct, err := s.container(ctx, sv)
+	if err != nil {
+		return nil, err
+	}
+	if ct == nil {
+		return nil, ErrNoContainer
+	}
+	if !adminRunning(*ct) {
+		return nil, ErrNotRunning
+	}
+	port := ct.LoopbackPort(AdminContainerPort)
+	if port == 0 {
+		return nil, fmt.Errorf("%w: the container publishes no admin port", ErrAdminUnavailable)
+	}
+	token, err := s.openAdminToken(sv)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
+	}
+	c, err := gameadmin.NewSession(port, token)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrAdminUnavailable, err)
+	}
+	return c, nil
+}
+
+// Mesh returns the current game process layout.
+func (s *Service) Mesh(ctx context.Context, id int64) (apitypes.MeshLayout, error) {
+	c, err := s.runtimeClient(ctx, id)
+	if err != nil {
+		return apitypes.MeshLayout{}, err
+	}
+	defer c.Close()
+	m, err := c.Mesh(ctx)
+	if err != nil {
+		return apitypes.MeshLayout{}, ErrAdminUnavailable
+	}
+	return m, nil
+}
+
+// MeshHealth reads only readiness with bounded list polling concurrency.
+func (s *Service) MeshHealth(ctx context.Context, id int64) (apitypes.MeshHealth, error) {
+	select {
+	case s.healthSlots <- struct{}{}:
+		defer func() { <-s.healthSlots }()
+	case <-ctx.Done():
+		return apitypes.MeshHealth{}, ctx.Err()
+	}
+	c, err := s.runtimeClient(ctx, id)
+	if err != nil {
+		return apitypes.MeshHealth{}, err
+	}
+	defer c.Close()
+	r, err := c.Ready(ctx)
+	if err != nil {
+		return apitypes.MeshHealth{}, ErrAdminUnavailable
+	}
+	return r.Mesh, nil
+}

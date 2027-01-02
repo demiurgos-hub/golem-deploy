@@ -71,6 +71,8 @@ var expectedRoutes = map[string]Access{
 	"GET /api/v1/servers/{id}/stats":        AccessDeveloper,
 	"GET /api/v1/servers/{id}/profile":      AccessDeveloper,
 	"GET /api/v1/servers/{id}/runtime":      AccessDeveloper,
+	"GET /api/v1/servers/{id}/mesh-health":  AccessDeveloper,
+	"GET /api/v1/servers/{id}/mesh":         AccessDeveloper,
 	"GET /api/v1/servers/{id}/connectivity": AccessDeveloper,
 	"POST /api/v1/servers/{id}/backups":     AccessDeveloper,
 	"POST /api/v1/servers/{id}/restore":     AccessAdmin,
