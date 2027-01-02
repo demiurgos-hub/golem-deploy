@@ -7,6 +7,12 @@ The Golem Inspector shows the live entities of game servers. It has two parts:
 
 Golem Deploy runs the hub as a managed container and stands between it and everything else. Only the daemon talks to the hub. Browsers reach the hub through the daemon's **Inspector listener**, and the games' agents connect to that same listener from their containers. The API is in [API.md](API.md#inspector).
 
+## Server meshes
+
+Use a hub image that supports server meshing before enabling the agent on a partitioned game. The older 0.4.0-rc.1 image does not negotiate mesh observation. An incompatible agent connection logs an upgrade diagnostic when observation starts. Game simulation continues.
+
+Each server opens one relay. The Worker link in Game runtime selects a site in the same target. The ticket still determines the target. An invalid Worker hint has no effect on access.
+
 ## Turning it on
 
 1. Make sure the Inspector listener's port can be reached (see [Firewall](#firewall)). By default it is the host part of `--listen` with port `8444`.
